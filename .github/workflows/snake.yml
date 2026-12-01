@@ -1,4 +1,4 @@
-name: Generate contribution snake
+name: Generate contribution panel
 
 on:
   schedule:
@@ -15,12 +15,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+
       - uses: Platane/snk/svg-only@v3
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/github-snake.svg?color_snake=131310&color_dots=ebedf0,d3e08a,b9d81f,8ea516,5f6e0e
-            dist/github-snake-dark.svg?color_snake=D3F23A&color_dots=2b2a25,4b5a14,7d9a1f,a9c825,d3f23a
+            dist/github-snake.svg?color_snake=#131310&color_dots=#ebedf0,#d3e08a,#b9d81f,#8ea516,#5f6e0e
+            dist/github-snake-dark.svg?color_snake=#ff8f78&color_dots=#2b2a25,#5a7016,#8fb81d,#bfe02a,#d3f23a&color_border=#3a3b33
+
+      - name: Build contributions panel
+        env:
+          GH_USER: ${{ github.repository_owner }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/build-contrib.mjs
 
       - uses: crazy-max/ghaction-github-pages@v4
         with:

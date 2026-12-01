@@ -76,10 +76,7 @@ Want to work with us? Visit [otwoslabs.com](https://otwoslabs.com).
 ## Contributions
 
 <div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/omarelaswany/omarelaswany/output/github-snake-dark.svg">
-  <img alt="Contribution graph with an animated snake eating the days" src="https://raw.githubusercontent.com/omarelaswany/omarelaswany/output/github-snake.svg" width="100%">
-</picture>
+<img alt="Contributions panel: an animated snake eating the contribution graph, with total contributions, active days, longest streak and weekly activity bars" src="https://raw.githubusercontent.com/omarelaswany/omarelaswany/output/contributions.svg" width="100%">
 </div>
 
 <img src="assets/divider.svg" alt="" width="100%">
