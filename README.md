@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Omar Elaswany — Roblox and web developer" width="100%">
+<img src="assets/banner.svg" alt="Omar Elaswany at O2S Labs" width="100%">
 
 </div>
 
 ## About
 
-I build Roblox games in Luau and fast, accessible websites with Astro and TypeScript. I like tidy toolchains, tests that run in CI, and shipping things people can actually play or visit.
+I build fast, accessible websites and apps with Astro, TypeScript and React. I like tidy toolchains, tests that run in CI, and shipping things people actually use.
 
 ## Projects
 
 | Project | What it is | Stack |
 | --- | --- | --- |
-| **Chaos Cup** | A multiplayer Roblox mini-game collection with a lobby, matchmaking, Sword Duel, Sumo Smash, Sticky Dodgeball, Car-Jitsu, pets, trails, a store and progression. | Luau, Rojo, Wally, Selene, StyLua, Lune |
 | **O2S Labs website** | Marketing site for O2S Labs: landing, services, staging demo store, performance budgets (LCP under 2.5 s) and end-to-end tests. Co-developed. | Astro, TypeScript, Tailwind CSS, Cloudflare Workers, Playwright, Vitest |
+| **EUE Timetabling System** | Automatic lecture timetabling for European Universities in Egypt, part of the EUE Student ID app: a PostgreSQL-backed API, a web portal for the timetabling office and professors, and a mobile app. Prototype. | Expo, React Native, React, Vite, TypeScript, PostgreSQL, Docker |
 | **Dental Office Demos** | Demo sites for dental offices (early stage). | Web |
 
 > Some of these repositories are private, so they don't have public links.
@@ -22,7 +22,7 @@ I build Roblox games in Luau and fast, accessible websites with Astro and TypeSc
 
 <div align="center">
 
-<img src="assets/stack.svg" alt="Tech stack: Luau, Roblox Studio, Rojo, Astro, TypeScript, Tailwind CSS, Playwright, Vitest, Cloudflare Workers, Git, GitHub, Claude Code" width="100%">
+<img src="assets/stack.svg" alt="Tech stack: Astro, TypeScript, React, Expo, React Native, PostgreSQL, Playwright, Vitest, Cloudflare Workers, Git, GitHub, Claude Code" width="100%">
 
 </div>
 
