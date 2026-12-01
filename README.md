@@ -8,21 +8,21 @@
 
 <img src="assets/badges.svg" alt="O2S Labs COO. Role: front-end developer. Also: game developer. Focus: websites and systems.">
 
+<br><br>
+
+<img src="assets/marquee.svg" alt="Astro, TypeScript, React, Luau, Roblox, Expo, PostgreSQL, Cloudflare" width="100%">
+
+<br>
+
+<img src="assets/terminal.svg" alt="whoami: omarelaswany. Roles: COO, front-end dev, game dev. Focus: websites, custom business systems, games." width="100%">
+
 </div>
-
-```text
-$ whoami
-omarelaswany
-
-$ cat focus.txt
-fast websites · custom business systems · lecture timetabling
-```
 
 <img src="assets/divider.svg" alt="" width="100%">
 
 ## About me
 
-I build fast, accessible websites and the systems behind them with Astro, TypeScript and React. I like tidy toolchains, tests that run in CI, and shipping things people actually use.
+I build fast, accessible websites, the systems behind them, and Roblox games. I work with Astro, TypeScript and React on the web and Luau on Roblox. I like tidy toolchains, tests that run in CI, and shipping things people actually use.
 
 ## What we do at O2S Labs
 
@@ -35,11 +35,21 @@ I build fast, accessible websites and the systems behind them with Astro, TypeSc
 
 Want to work with us? Visit [otwoslabs.com](https://otwoslabs.com).
 
+## Featured projects
+
+<div align="center">
+
+<img src="assets/projects.svg" alt="Projects. 1: O2S Labs website, a company site built with Astro, TypeScript and Cloudflare, co-developed. 2: EUE Timetabling System, automatic lecture timetabling with a PostgreSQL API, web portal and mobile app, a prototype. 3: Chaos Cup, a multiplayer Roblox mini-game collection built in Luau. 4: Dental Office Demos, demo websites for dental offices, early stage." width="100%">
+
+</div>
+
+> Some repositories are private, so they don't have public links. The O2S Labs website is live at [otwoslabs.com](https://otwoslabs.com).
+
 ## Tech stack
 
 <div align="center">
 
-<img src="assets/stack.svg" alt="Tech stack: Astro, TypeScript, React, Vite, Tailwind CSS, Expo, React Native, PostgreSQL, Docker, Playwright, Vitest, Cloudflare Workers, Git, GitHub, Claude Code" width="100%">
+<img src="assets/stack.svg" alt="Tech stack: Astro, TypeScript, React, Vite, Tailwind CSS, Luau, Roblox Studio, Rojo, Expo, React Native, PostgreSQL, Docker, Playwright, Vitest, Cloudflare Workers, Git, GitHub, Claude Code" width="100%">
 
 </div>
 
@@ -49,6 +59,8 @@ Want to work with us? Visit [otwoslabs.com](https://otwoslabs.com).
 | **Zod** | Validating data at the edges |
 | **Cloudflare Workers** | Deploying and previewing sites |
 | **React, Vite** | Web portals for internal systems |
+| **Luau, Roblox Studio, Rojo** | Roblox games, synced from files with Rojo |
+| **Wally, Rokit, Lune, Selene, StyLua** | Game packages, pinned tools, scripting, linting and formatting |
 | **Expo, React Native** | Mobile apps |
 | **Node.js, PostgreSQL, Docker** | Back ends and databases |
 | **Playwright, Vitest, axe-core** | End-to-end, unit and accessibility tests |
@@ -61,17 +73,14 @@ Want to work with us? Visit [otwoslabs.com](https://otwoslabs.com).
 - **Fast:** performance budgets are enforced, for example a 2.5 s limit on the home page's largest paint.
 - **Consistent:** design tokens are checked so raw values don't drift from the brand.
 
-## Featured projects
+## Contributions
 
-### [O2S Labs website](https://otwoslabs.com)
-
-The company site: landing page, services, a staging demo store, performance budgets and end-to-end tests. Built with Astro, TypeScript, Tailwind CSS and Cloudflare Workers. Co-developed with the team.
-
-### EUE Timetabling System
-
-Automatic lecture timetabling for European Universities in Egypt, part of the EUE Student ID app: a PostgreSQL-backed API, a web portal for the timetabling office and professors, and a mobile app. Prototype; not yet deployed.
-
-> Some repositories are private, so they don't have public links.
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/omarelaswany/omarelaswany/output/github-snake-dark.svg">
+  <img alt="Contribution graph with an animated snake eating the days" src="https://raw.githubusercontent.com/omarelaswany/omarelaswany/output/github-snake.svg" width="100%">
+</picture>
+</div>
 
 <img src="assets/divider.svg" alt="" width="100%">
 
