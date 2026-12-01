@@ -17,13 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: Platane/snk/svg-only@v3
-        with:
-          github_user_name: ${{ github.repository_owner }}
-          outputs: |
-            dist/github-snake.svg?color_snake=#131310&color_dots=#ebedf0,#d3e08a,#b9d81f,#8ea516,#5f6e0e
-            dist/github-snake-dark.svg?color_snake=#ff8f78&color_dots=#2b2a25,#5a7016,#8fb81d,#bfe02a,#d3f23a&color_border=#3a3b33
-
       - name: Build contributions panel
         env:
           GH_USER: ${{ github.repository_owner }}
