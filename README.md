@@ -4,9 +4,9 @@
 
 # Omar Elaswany
 
-**Developer at [O2S Labs](https://otwoslabs.com), building websites and custom business systems**
+**COO, front-end developer and game developer at [O2S Labs](https://otwoslabs.com)**
 
-<img src="assets/badges.svg" alt="O2S Labs developer. Focus: websites and systems. Building: timetabling.">
+<img src="assets/badges.svg" alt="O2S Labs COO. Role: front-end developer. Also: game developer. Focus: websites and systems.">
 
 </div>
 
