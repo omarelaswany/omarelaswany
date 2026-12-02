@@ -2,7 +2,7 @@ name: Generate contribution panel
 
 on:
   schedule:
-    - cron: "0 */12 * * *"
+    - cron: "0 */3 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -20,7 +20,7 @@ jobs:
       - name: Build contributions panel
         env:
           GH_USER: ${{ github.repository_owner }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.CONTRIB_TOKEN || secrets.GITHUB_TOKEN }}
         run: node scripts/build-contrib.mjs
 
       - uses: crazy-max/ghaction-github-pages@v4

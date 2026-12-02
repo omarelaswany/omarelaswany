@@ -73,62 +73,110 @@ const kf = (attr, stops, extra = '') => {
   if (s[s.length - 1][0] < D) s.push([D, s[s.length - 1][1]]);
   return `<animate attributeName="${attr}" dur="${D}s" repeatCount="indefinite" values="${s.map((x) => x[1]).join(';')}" keyTimes="${s.map((x) => (x[0] / D).toFixed(5)).join(';')}" ${extra}/>`;
 };
-const ktFix = (s) => s; // (keyTimes already normalised above)
 
 // ---------- grid cells ----------
+const burn = (tb, base) => [[tb, C.ink2], [tb + 0.12, '#f6ffc2'], [tb + 0.45, C.lime], [tb + 1.5, '#4a5c12'], [tb + 3.0, '#262c10'], [D - 2.4, '#262c10'], [D - 0.8, base], [D, base]];
 const cells = [];
 const eatFlash = [];
 weeksData.forEach((week, c) => {
   week.forEach((n, r) => {
     const x = c * p + (p - cell) / 2, y = r * p + (p - cell) / 2;
     const base = n > 0 ? LEVELS[Math.min(3, Math.ceil((4 * n) / maxDay) - 1)] : C.ink2;
-    const tb = 15.2 + ((W - 1 - c) / W) * 1.6; // burn wave sweeps right to left
+    const tb = FIRE0 + 0.12 + ((hx + 30 - xc(c)) / (hx + 60)) * 0.85; // burn wave follows the flame front
     if (n > 0) {
       const te = (T_MOVE * sAt(c, r)) / L;
-      cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${base}">${kf('opacity', [[0, 1], [te, 1], [te + 0.001, 0.0], [D - 1.6, 0], [D - 0.6, 1], [D, 1]])}</rect>`);
+      cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${base}">${kf('fill', [[0, base], [te, base], [te + 0.01, C.ink2], ...burn(tb, base)])}</rect>`);
       eatFlash.push(`<circle cx="${xc(c)}" cy="${y + cell / 2}" r="3" fill="none" stroke="${C.lime}" stroke-width="2" opacity="0">${kf('r', [[0, 3], [te, 3], [te + 0.5, 20], [D, 20]])}${kf('opacity', [[0, 0], [te - 0.001, 0], [te, 0.9], [te + 0.5, 0], [D, 0]])}</circle>`);
     } else {
-      cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${base}">${kf('fill', [[0, base], [tb, base], [tb + 0.2, C.gold], [tb + 0.7, C.ember], [tb + 1.8, '#4a2a1c'], [D - 2.5, '#4a2a1c'], [D - 0.8, base], [D, base]])}</rect>`);
+      cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${base}">${kf('fill', [[0, base], ...burn(tb, base)])}</rect>`);
     }
   });
 });
 
-// ---------- dragon ----------
-const N = 15, SP = 10; // segments & spacing in px
+// ---------- dragon (black silhouette, lime accents) ----------
+const N = 18, SP = 9; // segments & spacing in px
 const LAG = SP / (L / T_MOVE);
+const BLACK = '#070705', SCALE = '#1a1c12';
+const radius = (i) => (i < 3 ? 5.5 + i * 1.3 : Math.max(2.2, 9.4 - (i - 3) * 0.5));
 const seg = (i) => {
   const e = Math.max(0, 1 - (i * SP) / L);
   const mt = (e * T_MOVE) / D;
-  const r = i === 0 ? 0 : Math.max(3.2, 9 - i * 0.42);
+  const r = radius(i);
   const motion = `<animateMotion dur="${D}s" begin="${num(i * LAG)}s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints="0;${e.toFixed(5)};${e.toFixed(5)}" keyTimes="0;${mt.toFixed(5)};1" path="${d}"/>`;
   if (i === 0) {
-    return `<g>${motion}
-<path d="M-12,-9 L-20,-17 L-5,-10 Z" fill="${C.paper}"/><path d="M-12,9 L-20,17 L-5,10 Z" fill="${C.paper}"/>
-<path d="M-11,-10 L8,-9 L21,-3 L24,0 L21,3 L8,9 L-11,10 Z" fill="${C.hot}"/>
-<path d="M2,-9 L8,-9 L21,-3 L24,0 L15,-1 Z" fill="#ffb199"/>
-<circle cx="5" cy="-5" r="2.6" fill="${C.lime}"/><circle cx="5.6" cy="-5" r="1.1" fill="${C.ink}"/>
-<circle cx="5" cy="5" r="2.6" fill="${C.lime}"/><circle cx="5.6" cy="5" r="1.1" fill="${C.ink}"/>
-<circle cx="22" cy="0" r="0" fill="${C.gold}">${kf('r', [[0, 0], [FIRE0 - 0.2, 0], [FIRE0 + 0.2, 9], [FIRE0 + 3.2, 7], [FIRE0 + 3.8, 0], [D, 0]])}</circle></g>`;
+    const jaw = [[0, 0], [FIRE0 - 0.3, 0], [FIRE0 + 0.15, 22], [FIRE0 + 3.3, 22], [FIRE0 + 3.9, 0], [D, 0]];
+    const jawAnim = `<animateTransform attributeName="transform" type="rotate" dur="${D}s" repeatCount="indefinite" values="${jaw.map((j) => `${j[1]} 0 3`).join(';')}" keyTimes="${jaw.map((j) => (j[0] / D).toFixed(5)).join(';')}"/>`;
+    const blink = `<animate attributeName="ry" values="2.3;2.3;.3;2.3" keyTimes="0;.9;.95;1" dur="3.1s" repeatCount="indefinite"/>`;
+    return `<g>${motion}<g transform="scale(1.3)">
+<path d="M-4,-6 C-10,-10 -16,-15 -24,-15 C-18,-12 -14,-9 -9,-4 Z" fill="${C.lime}"/>
+<path d="M-6,-3 C-12,-5 -17,-7 -21,-6 C-16,-4 -12,-2 -8,0 Z" fill="#8fb81d"/>
+<g>${jawAnim}<path d="M-2,3 L18,4.2 L22,6 L17,8.6 L-2,8 Z" fill="${BLACK}"/>
+<path d="M6,4.3 L7.6,6.6 L9.2,4.4 Z M11,4.5 L12.6,6.8 L14.2,4.6 Z M15.4,4.8 L16.8,6.6 L18,4.9 Z" fill="${C.lime}"/></g>
+<path d="M-10,-7 C-4,-10 6,-9 12,-6 L22,-3 C26,-1.5 26,2 22,3 L6,4 L-10,7 C-13,2 -13,-3 -10,-7 Z" fill="${BLACK}"/>
+<path d="M-2,-8.4 C4,-9 9,-7.6 13,-5.6" fill="none" stroke="${C.lime}" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
+<path d="M2,-8.8 L4,-12.5 L6,-8.6 Z M7,-7.8 L9,-11 L10.5,-7 Z" fill="${C.lime}"/>
+<path d="M8,2.6 L9.4,4.8 L10.8,2.8 Z M13,2.4 L14.4,4.6 L15.8,2.6 Z" fill="${C.lime}"/>
+<ellipse cx="8" cy="-3.4" rx="4.6" ry="3.4" fill="${C.lime}" opacity=".25"/>
+<ellipse cx="8" cy="-3.4" rx="2.8" ry="2.3" fill="${C.lime}">${blink}</ellipse>
+<rect x="7.6" y="-5.2" width="1" height="3.6" rx=".5" fill="${BLACK}"/>
+<circle cx="22.4" cy="-1.6" r=".9" fill="${C.lime}"/>
+<circle cx="23" cy="3" r="0" fill="#f6ffc2">${kf('r', [[0, 0], [FIRE0 - 0.2, 0], [FIRE0 + 0.15, 6], [FIRE0 + 3.2, 5], [FIRE0 + 3.8, 0], [D, 0]])}</circle></g></g>`;
   }
-  const wing = i === 3 ? `<g><animateTransform attributeName="transform" type="scale" values="1 1;1 .45;1 1" dur=".5s" repeatCount="indefinite"/><path d="M-2,-3 L-14,-30 L9,-14 Z" fill="${C.paper}" opacity=".55"/><path d="M-2,3 L-14,30 L9,14 Z" fill="${C.paper}" opacity=".55"/></g>` : '';
-  const spike = `<path d="M-3,${-r + 1} L0,${-r - 5} L3,${-r + 1} Z" fill="${C.lime}"/>`;
-  return `<g>${motion}${wing}<circle r="${r.toFixed(1)}" fill="${i % 2 ? '#e8654a' : C.hot}"/>${spike}</g>`;
+  const wingPath = (s) => `M2,${s * 4} C-2,${s * 20} -10,${s * 34} -26,${s * 46} L-22,${s * 34} L-32,${s * 36} L-24,${s * 24} L-33,${s * 22} L-20,${s * 14} L-10,${s * 8} Z`;
+  const bones = (s) => `M2,${s * 4} L-26,${s * 46} M-4,${s * 12} L-32,${s * 36} M-6,${s * 10} L-33,${s * 22}`;
+  const wing = i === 4 ? `<g><animateTransform attributeName="transform" type="scale" values="1 1;1 .3;1 1" keyTimes="0;.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur=".7s" repeatCount="indefinite"/>
+<path d="${wingPath(-1)}" fill="${BLACK}"/><path d="${wingPath(1)}" fill="${BLACK}"/>
+<path d="${bones(-1)} ${bones(1)}" fill="none" stroke="${C.lime}" stroke-width=".9" opacity=".7"/></g>` : '';
+  const legs = i === 3 || i === 9 ? `<path d="M-2,${-r} L-6,${-r - 5} L-3,${-r - 6} M-2,${r} L-6,${r + 5} L-3,${r + 6}" fill="none" stroke="${BLACK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+  const ridge = i >= 2 && i < N - 1 ? `<path d="M-${num(r * 0.7)},${num(-r + 0.6)} L${num(r * 0.1)},${num(-r - (i % 2 ? 3.5 : 6))} L${num(r * 0.6)},${num(-r + 0.6)} Z" fill="${C.lime}"/>` : '';
+  const tail = i === N - 1 ? `<path d="M0,0 L-10,-6 L-16,0 L-10,6 Z" fill="${C.lime}"/><path d="M-2,0 L-10,-3.5 L-13,0 L-10,3.5 Z" fill="${BLACK}"/>` : '';
+  const plate = `<path d="M${num(r * 1.15)},0 C${num(r * 0.6)},${num(-r)} ${num(-r * 0.8)},${num(-r)} ${num(-r * 1.25)},0 C${num(-r * 0.8)},${num(r)} ${num(r * 0.6)},${num(r)} ${num(r * 1.15)},0 Z" fill="${i % 2 ? BLACK : SCALE}"/>`;
+  const belly = `<path d="M${num(-r * 0.6)},${num(r * 0.55)} L${num(r * 0.5)},${num(r * 0.55)}" stroke="${C.lime}" stroke-width="${r > 5 ? 1.2 : 0.8}" stroke-linecap="round" opacity=".75"/>`;
+  return `<g>${motion}${wing}${legs}${tail}${plate}${ridge}${belly}</g>`;
 };
 const dragon = Array.from({ length: N }, (_, k) => seg(N - 1 - k)).join('\n');
 const dragonVis = kf('opacity', [[0, 0], [0.6, 0], [1.0, 1], [HIDE0, 1], [HIDE0 + 0.6, 0], [D, 0]]);
 
-// ---------- fire ----------
-const puffs = Array.from({ length: 22 }, (_, i) => {
-  const a = FIRE0 + i * 0.09, b = a + 1.25;
-  const col = i < 5 ? '#fff3a8' : i < 12 ? '#ffb347' : i < 18 ? C.ember : '#c2412d';
-  const jy = Math.round(Math.sin(i * 1.7) * 7);
-  const reach = 560 + (i % 4) * 30;
-  return `<circle cx="${num(hx + 24)}" cy="${num(hy + jy)}" r="4" fill="${col}" opacity="0">
-<animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" calcMode="spline" values="0 0;0 0;${-reach} ${-jy * 0.5};${-reach} ${-jy * 0.5}" keyTimes="0;${num(a / D)};${num(b / D)};1" keySplines="0 0 1 1;.2 .6 .4 1;0 0 1 1"/>
-${kf('r', [[0, 4], [a, 4], [b, 17], [D, 17]])}
-${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.15, 0.95], [b - 0.25, 0.7], [b, 0], [D, 0]])}</circle>`;
+// ---------- fire (lime flame cone) ----------
+const mx = hx + 30, my = hy + 4; // mouth, in grid coords
+const REACH = mx + 30;            // past the left edge of the grid
+const FIRE_LEN = 3.3;             // seconds of breathing
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const flame = (i, n, life, rMax, cols, spread) => {
+  const a = FIRE0 + 0.05 + (i / n) * (FIRE_LEN - life), b = a + life;
+  const reach = REACH * (0.75 + rnd() * 0.3);
+  const ey = (rnd() * 2 - 1) * spread;
+  const midX = mx - reach * 0.45, midY = my + ey * 0.5 + (rnd() * 2 - 1) * 6;
+  const kt = [0, a / D, (a + life * 0.45) / D, b / D, 1].map((x) => x.toFixed(5)).join(';');
+  const pos = `${num(mx)} ${num(my)};${num(mx)} ${num(my)};${num(midX)} ${num(midY)};${num(mx - reach)} ${num(my + ey)};${num(mx - reach)} ${num(my + ey)}`;
+  const r0 = 2 + rnd() * 2, r1 = rMax * (0.6 + rnd() * 0.5);
+  return `<circle r="${num(r0)}" fill="${cols[0]}" opacity="0">
+<animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" values="${pos}" keyTimes="${kt}"/>
+${kf('r', [[0, r0], [a, r0], [b, r1], [D, r1]])}
+${kf('fill', [[0, cols[0]], [a, cols[0]], [a + life * 0.3, cols[1]], [a + life * 0.7, cols[2]], [D, cols[2]]])}
+${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.06, 1], [a + life * 0.6, 0.85], [b, 0], [D, 0]])}</circle>`;
+};
+// outer, darker tongues first, then bright core on top
+const outer = Array.from({ length: 80 }, (_, i) => flame(i, 80, 1.0, 30, ['#e6fb6a', '#b4d625', '#7f9e16'], 52)).join('\n');
+const mid = Array.from({ length: 80 }, (_, i) => flame(i, 80, 0.85, 20, ['#eaff7a', C.lime, '#6f8a12'], 34)).join('\n');
+const core = Array.from({ length: 60 }, (_, i) => flame(i, 60, 0.6, 11, ['#ffffff', '#f6ffc2', C.lime], 14)).join('\n');
+const sparks = Array.from({ length: 30 }, (_, i) => {
+  const a = FIRE0 + 0.2 + (i / 30) * (FIRE_LEN - 0.4), b = a + 0.9 + rnd() * 0.5;
+  const x1 = mx - 120 - rnd() * (REACH - 120), y1 = my + (rnd() * 2 - 1) * 70 - 10;
+  return `<rect width="2.5" height="2.5" fill="${i % 3 ? C.lime : '#f6ffc2'}" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" calcMode="spline" values="${num(mx)} ${num(my)};${num(mx)} ${num(my)};${num(x1)} ${num(y1)};${num(x1)} ${num(y1)}" keyTimes="0;${(a / D).toFixed(5)};${(b / D).toFixed(5)};1" keySplines="0 0 1 1;.2 .6 .3 1;0 0 1 1"/>${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.08, 1], [b, 0], [D, 0]])}</rect>`;
 }).join('\n');
-const glowFire = `<ellipse cx="${num(hx - 280)}" cy="${num(hy)}" rx="300" ry="34" fill="${C.ember}" opacity="0">${kf('opacity', [[0, 0], [FIRE0, 0], [FIRE0 + 0.5, 0.22], [FIRE0 + 2.6, 0.18], [FIRE0 + 3.6, 0], [D, 0]])}</ellipse>`;
+const glowFire = `<ellipse cx="${num(mx / 2)}" cy="${num(my)}" rx="${num(mx / 2 + 40)}" ry="70" fill="url(#fireGlow)" opacity="0">${kf('opacity', [[0, 0], [FIRE0, 0], [FIRE0 + 0.4, 1], [FIRE0 + FIRE_LEN - 0.4, 0.8], [FIRE0 + FIRE_LEN + 0.5, 0], [D, 0]])}</ellipse>`;
+const puffs = `${outer}\n${mid}\n${core}`;
+
+// ---------- live counter (counts up as the dragon eats) ----------
+const events = [];
+weeksData.forEach((week, c) => week.forEach((n, r) => { if (n > 0) events.push({ te: (T_MOVE * sAt(c, r)) / L, n }); }));
+events.sort((a, b) => a.te - b.te);
+let run = 0;
+const steps = [{ from: 0, to: events.length ? events[0].te : T_MOVE, v: 0 }];
+events.forEach((ev, k) => { run += ev.n; steps.push({ from: ev.te, to: k + 1 < events.length ? events[k + 1].te : D, v: run }); });
+const counter = steps.map((s) => `<text x="876" y="84" text-anchor="end" class="d" font-size="46" fill="${C.lime}" opacity="0">${kf('opacity', [[0, 0], [s.from - 0.001, 0], [s.from, 1], [s.to - 0.001, 1], [s.to, 0], [D, 0]].filter((x, idx, arr) => idx === 0 || x[0] >= arr[idx - 1][0]))}${s.v}</text>`).join('\n');
 
 // ---------- stats + bars ----------
 const gridH = 7 * p;
@@ -158,7 +206,9 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${H}" v
 .glow{animation:g 3.5s ease-in-out infinite}@keyframes g{0%,100%{opacity:.35}50%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
 <defs><radialGradient id="gl"><stop offset="0" stop-color="${C.lime}" stop-opacity=".28"/><stop offset="1" stop-color="${C.lime}" stop-opacity="0"/></radialGradient>
-<filter id="fb" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter>
+<radialGradient id="fireGlow"><stop offset="0" stop-color="${C.lime}" stop-opacity=".32"/><stop offset=".6" stop-color="${C.lime}" stop-opacity=".1"/><stop offset="1" stop-color="${C.lime}" stop-opacity="0"/></radialGradient>
+<filter id="fb" filterUnits="userSpaceOnUse" x="-80" y="-120" width="1000" height="340"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="bl"/><feColorMatrix in="bl" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 10 -3" result="goo"/><feTurbulence type="fractalNoise" baseFrequency=".05 .14" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="goo" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="w"/><feGaussianBlur in="w" stdDeviation="8" result="halo"/><feMerge><feMergeNode in="halo"/><feMergeNode in="w"/></feMerge></filter>
+<filter id="rim" filterUnits="userSpaceOnUse" x="-80" y="-120" width="1000" height="340"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="d"/><feFlood flood-color="${C.lime}"/><feComposite in2="d" operator="in" result="o"/><feGaussianBlur in="o" stdDeviation="3" result="g"/><feComponentTransfer in="g" result="g2"><feFuncA type="linear" slope=".7"/></feComponentTransfer><feMerge><feMergeNode in="g2"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <clipPath id="card"><rect width="900" height="${H}" rx="14"/></clipPath></defs>
 <g clip-path="url(#card)">
 <rect width="900" height="${H}" fill="#0f0f0c"/>
@@ -167,15 +217,17 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${H}" v
 <rect x="0" y="-4" width="900" height="2" fill="${C.lime}" opacity=".2"><animate attributeName="y" values="-4;${H + 4}" dur="5s" repeatCount="indefinite"/></rect>
 <rect x="24" y="30" width="0" height="4" fill="${C.lime}"><animate attributeName="width" from="0" to="64" dur=".8s" fill="freeze"/></rect>
 <text x="24" y="68" class="d" font-size="40" fill="${C.paper}">Contributions</text>
-<text x="876" y="62" text-anchor="end" class="m" font-size="12" fill="${C.muted}">LAST 12 MONTHS</text>
+<text x="876" y="36" text-anchor="end" class="m" font-size="12" fill="${C.muted}">CONTRIBUTIONS · LAST 12 MONTHS</text>
+${counter}
 <g transform="translate(${gx} ${gy})">
 ${cells.join('\n')}
 ${eatFlash.join('\n')}
+${glowFire}
+<g filter="url(#fb)">${puffs}</g>
+${sparks}
 <g opacity="0">${dragonVis}
-${dragon}
+<g filter="url(#rim)">${dragon}</g>
 </g>
-<g filter="url(#fb)">${glowFire}
-${puffs}</g>
 </g>
 ${tileSvg}
 <text x="${bx0}" y="${top - 8}" class="m" font-size="11" fill="${C.muted}">WEEKLY ACTIVITY · 26 WEEKS</text>
