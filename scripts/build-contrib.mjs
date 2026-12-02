@@ -24,10 +24,7 @@ const cal = json.data.user.contributionsCollection.contributionCalendar;
 const weeksData = cal.weeks.map((w) => w.contributionDays.map((d) => d.contributionCount));
 const days = weeksData.flat();
 const total = cal.totalContributions;
-const active = days.filter((n) => n > 0).length;
-let longest = 0, cur = 0;
-for (const n of days) { cur = n > 0 ? cur + 1 : 0; longest = Math.max(longest, cur); }
-const weekly = weeksData.map((w) => w.reduce((a, n) => a + n, 0)).slice(-26);
+const weekly = weeksData.map((w) => w.reduce((a, n) => a + n, 0)).slice(-52);
 const maxW = Math.max(1, ...weekly);
 const maxDay = Math.max(1, ...days);
 
@@ -41,7 +38,9 @@ const LEVELS = ['#5a7016', '#8fb81d', '#bfe02a', '#D3F23A'];
 // ---------- timeline & geometry ----------
 const D = 24;            // loop seconds
 const T_MOVE = 14.5;     // dragon reaches the end of the path
-const FIRE0 = 14.9;      // fire starts
+const CHARGE0 = 14.6;    // dragon inhales, orb swells
+const FIRE0 = 15.4;      // fire starts
+const FIRE_LEN = 3.4;    // seconds of breathing
 const HIDE0 = D - 2.2;   // dragon fades out
 const p = 14, cell = 11, R = p / 2;
 const gx = 24, gy = 100;
@@ -82,7 +81,7 @@ weeksData.forEach((week, c) => {
   week.forEach((n, r) => {
     const x = c * p + (p - cell) / 2, y = r * p + (p - cell) / 2;
     const base = n > 0 ? LEVELS[Math.min(3, Math.ceil((4 * n) / maxDay) - 1)] : C.ink2;
-    const tb = FIRE0 + 0.12 + ((hx + 30 - xc(c)) / (hx + 60)) * 0.85; // burn wave follows the flame front
+    const tb = FIRE0 + 0.15 + ((hx - 40 - xc(c)) / (hx - 10)) * 0.8; // burn wave follows the flame front
     if (n > 0) {
       const te = (T_MOVE * sAt(c, r)) / L;
       cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${base}">${kf('fill', [[0, base], [te, base], [te + 0.01, C.ink2], ...burn(tb, base)])}</rect>`);
@@ -96,78 +95,153 @@ weeksData.forEach((week, c) => {
 // ---------- dragon (black silhouette, lime accents) ----------
 const N = 18, SP = 9; // segments & spacing in px
 const LAG = SP / (L / T_MOVE);
-const BLACK = '#070705', SCALE = '#1a1c12';
+const BLACK = '#070705', SCALE = '#1a1c12', MEMB = '#0d0f08';
 const radius = (i) => (i < 3 ? 5.5 + i * 1.3 : Math.max(2.2, 9.4 - (i - 3) * 0.5));
+const HS = 1.55; // head scale
 const seg = (i) => {
   const e = Math.max(0, 1 - (i * SP) / L);
   const mt = (e * T_MOVE) / D;
   const r = radius(i);
   const motion = `<animateMotion dur="${D}s" begin="${num(i * LAG)}s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints="0;${e.toFixed(5)};${e.toFixed(5)}" keyTimes="0;${mt.toFixed(5)};1" path="${d}"/>`;
   if (i === 0) {
-    const jaw = [[0, 0], [FIRE0 - 0.3, 0], [FIRE0 + 0.15, 22], [FIRE0 + 3.3, 22], [FIRE0 + 3.9, 0], [D, 0]];
-    const jawAnim = `<animateTransform attributeName="transform" type="rotate" dur="${D}s" repeatCount="indefinite" values="${jaw.map((j) => `${j[1]} 0 3`).join(';')}" keyTimes="${jaw.map((j) => (j[0] / D).toFixed(5)).join(';')}"/>`;
-    const blink = `<animate attributeName="ry" values="2.3;2.3;.3;2.3" keyTimes="0;.9;.95;1" dur="3.1s" repeatCount="indefinite"/>`;
-    return `<g>${motion}<g transform="scale(1.3)">
-<path d="M-4,-6 C-10,-10 -16,-15 -24,-15 C-18,-12 -14,-9 -9,-4 Z" fill="${C.lime}"/>
-<path d="M-6,-3 C-12,-5 -17,-7 -21,-6 C-16,-4 -12,-2 -8,0 Z" fill="#8fb81d"/>
-<g>${jawAnim}<path d="M-2,3 L18,4.2 L22,6 L17,8.6 L-2,8 Z" fill="${BLACK}"/>
-<path d="M6,4.3 L7.6,6.6 L9.2,4.4 Z M11,4.5 L12.6,6.8 L14.2,4.6 Z M15.4,4.8 L16.8,6.6 L18,4.9 Z" fill="${C.lime}"/></g>
-<path d="M-10,-7 C-4,-10 6,-9 12,-6 L22,-3 C26,-1.5 26,2 22,3 L6,4 L-10,7 C-13,2 -13,-3 -10,-7 Z" fill="${BLACK}"/>
-<path d="M-2,-8.4 C4,-9 9,-7.6 13,-5.6" fill="none" stroke="${C.lime}" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
-<path d="M2,-8.8 L4,-12.5 L6,-8.6 Z M7,-7.8 L9,-11 L10.5,-7 Z" fill="${C.lime}"/>
-<path d="M8,2.6 L9.4,4.8 L10.8,2.8 Z M13,2.4 L14.4,4.6 L15.8,2.6 Z" fill="${C.lime}"/>
-<ellipse cx="8" cy="-3.4" rx="4.6" ry="3.4" fill="${C.lime}" opacity=".25"/>
-<ellipse cx="8" cy="-3.4" rx="2.8" ry="2.3" fill="${C.lime}">${blink}</ellipse>
-<rect x="7.6" y="-5.2" width="1" height="3.6" rx=".5" fill="${BLACK}"/>
-<circle cx="22.4" cy="-1.6" r=".9" fill="${C.lime}"/>
-<circle cx="23" cy="3" r="0" fill="#f6ffc2">${kf('r', [[0, 0], [FIRE0 - 0.2, 0], [FIRE0 + 0.15, 6], [FIRE0 + 3.2, 5], [FIRE0 + 3.8, 0], [D, 0]])}</circle></g></g>`;
+    // jaw: cracks open while charging, gapes wide while breathing
+    const jaw = [[0, 0], [CHARGE0, 0], [CHARGE0 + 0.3, 9], [FIRE0 - 0.05, 12], [FIRE0 + 0.12, 30], [FIRE0 + FIRE_LEN, 28], [FIRE0 + FIRE_LEN + 0.5, 0], [D, 0]];
+    const jawAnim = `<animateTransform attributeName="transform" type="rotate" dur="${D}s" repeatCount="indefinite" values="${jaw.map((j) => `${j[1]} -2 3`).join(';')}" keyTimes="${jaw.map((j) => (j[0] / D).toFixed(5)).join(';')}"/>`;
+    const blink = `<animate attributeName="ry" values="2.4;2.4;.3;2.4" keyTimes="0;.9;.95;1" dur="3.1s" repeatCount="indefinite"/>`;
+    const eyeFlare = kf('opacity', [[0, 0.3], [CHARGE0, 0.3], [FIRE0, 0.9], [FIRE0 + FIRE_LEN, 0.9], [FIRE0 + FIRE_LEN + 0.6, 0.3], [D, 0.3]]);
+    const upright = `<animateTransform attributeName="transform" type="scale" dur="${D}s" repeatCount="indefinite" calcMode="discrete" values="${HS} ${HS};${HS} ${-HS};${HS} ${HS}" keyTimes="0;${((T_MOVE - 0.12) / D).toFixed(5)};${((HIDE0 + 0.7) / D).toFixed(5)}"/>`;
+    return `<g>${motion}<g transform="scale(${HS})">${upright}
+<!-- swept-back horns -->
+<path d="M-3,-7 C-9,-12 -17,-17 -28,-17 C-21,-14 -15,-10 -10,-4 Z" fill="${C.lime}"/>
+<path d="M-7,-3 C-13,-6 -19,-8 -25,-7 C-19,-5 -14,-2 -10,0 Z" fill="#9fc21f"/>
+<!-- cheek frill -->
+<path d="M-8,2 L-17,5 L-11,7 L-19,11 L-9,10 Z" fill="${BLACK}"/>
+<path d="M-8,2 L-17,5 M-11,7 L-19,11" stroke="${C.lime}" stroke-width=".8" opacity=".9"/>
+<!-- lower jaw -->
+<g>${jawAnim}<path d="M-6,3 L12,4 L22,4.6 L25,6.2 L20,9 L4,9.6 L-6,8 Z" fill="${BLACK}"/>
+<path d="M-4,8.4 L19,8.2" stroke="${C.lime}" stroke-width=".7" opacity=".7"/>
+<path d="M7,4.3 L8.4,6.8 L9.8,4.4 Z M12,4.5 L13.4,7 L14.8,4.6 Z M16.6,4.7 L17.8,6.8 L19,4.8 Z M21,5 L22,6.6 L23,5 Z" fill="#f6ffc2"/>
+<circle cx="12" cy="6.4" r="0" fill="#f6ffc2">${kf('r', [[0, 0], [CHARGE0, 0], [FIRE0, 2.5], [FIRE0 + FIRE_LEN, 2.5], [FIRE0 + FIRE_LEN + 0.4, 0], [D, 0]])}</circle></g>
+<!-- skull & snout -->
+<path d="M-11,-7 C-5,-11 4,-10.5 10,-8 L20,-5.4 C24,-4.6 27,-2.6 27,0 C27,2 25,3.2 22,3.4 L6,4 L-6,3.6 L-11,7 C-14,2 -14,-3 -11,-7 Z" fill="${BLACK}"/>
+<!-- brow ridge & spikes -->
+<path d="M1,-8.4 C5,-10.2 9,-9.6 13,-7.2" fill="none" stroke="${C.lime}" stroke-width="1.3" stroke-linecap="round"/>
+<path d="M-6,-9 L-3.4,-14 L-1,-9.4 Z M0,-9.6 L2.6,-13.6 L4.4,-9.6 Z" fill="${C.lime}"/>
+<!-- snout ridge, nostril, scale lines -->
+<path d="M13,-6.6 C18,-5.6 22,-4.6 25.4,-2.6" fill="none" stroke="${C.lime}" stroke-width=".8" opacity=".75"/>
+<path d="M22.6,-2.2 C23.6,-2.8 24.8,-2.4 25,-1.4" fill="none" stroke="${C.lime}" stroke-width="1.1" stroke-linecap="round"/>
+<path d="M-4,-2 L2,-3 M-5,1 L1,0.4 M10,1.6 L20,1.2" stroke="${C.lime}" stroke-width=".6" opacity=".45"/>
+<!-- upper fangs -->
+<path d="M8,3.4 L9.4,6.2 L10.6,3.6 Z M17,3.2 L18.2,5.8 L19.4,3.4 Z" fill="#f6ffc2"/>
+<!-- glowing eye -->
+<ellipse cx="9" cy="-4" rx="5.4" ry="4" fill="${C.lime}" opacity=".3">${eyeFlare}</ellipse>
+<path d="M5.6,-4.2 C7,-6.4 11,-6.6 12.6,-4 C11,-2.4 7.2,-2.2 5.6,-4.2 Z" fill="${C.lime}"/>
+<ellipse cx="9.2" cy="-4.2" rx=".7" ry="2.4" fill="${BLACK}">${blink}</ellipse>
+<path d="M5,-6.6 L13,-6" stroke="${BLACK}" stroke-width="1.1"/></g></g>`;
   }
-  const wingPath = (s) => `M2,${s * 4} C-2,${s * 20} -10,${s * 34} -26,${s * 46} L-22,${s * 34} L-32,${s * 36} L-24,${s * 24} L-33,${s * 22} L-20,${s * 14} L-10,${s * 8} Z`;
-  const bones = (s) => `M2,${s * 4} L-26,${s * 46} M-4,${s * 12} L-32,${s * 36} M-6,${s * 10} L-33,${s * 22}`;
-  const wing = i === 4 ? `<g><animateTransform attributeName="transform" type="scale" values="1 1;1 .3;1 1" keyTimes="0;.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur=".7s" repeatCount="indefinite"/>
-<path d="${wingPath(-1)}" fill="${BLACK}"/><path d="${wingPath(1)}" fill="${BLACK}"/>
-<path d="${bones(-1)} ${bones(1)}" fill="none" stroke="${C.lime}" stroke-width=".9" opacity=".7"/></g>` : '';
+  // big bat wings: arm to the wrist, four fingers, scalloped membrane
+  const wingPath = (s) => `M3,${s * 3} L-10,${s * 40} L-2,${s * 84} Q-16,${s * 70} -30,${s * 80} Q-36,${s * 62} -52,${s * 64} Q-50,${s * 48} -64,${s * 42} Q-44,${s * 26} -18,${s * 6} Z`;
+  const bones = (s) => `M3,${s * 3} L-10,${s * 40} L-2,${s * 84} M-10,${s * 40} L-30,${s * 80} M-10,${s * 40} L-52,${s * 64} M-10,${s * 40} L-64,${s * 42}`;
+  const veins = (s) => `M-8,${s * 50} Q-14,${s * 60} -18,${s * 72} M-24,${s * 52} Q-32,${s * 58} -40,${s * 66} M-30,${s * 42} Q-42,${s * 44} -54,${s * 50} M-20,${s * 26} Q-34,${s * 30} -46,${s * 36}`;
+  const claw = (s) => `M-10,${s * 40} L-4,${s * 37} L-7,${s * 42} Z`;
+  const flap = `<animateTransform attributeName="transform" type="scale" values="1 1;1 .22;1 1" keyTimes="0;.45;1" calcMode="spline" keySplines=".5 0 .7 1;.3 0 .5 1" dur=".8s" repeatCount="indefinite"/>`;
+  const wing = i === 4 ? `<g>${flap}
+<path d="${wingPath(-1)}" fill="${MEMB}"/><path d="${wingPath(1)}" fill="${MEMB}"/>
+<path d="${veins(-1)} ${veins(1)}" fill="none" stroke="${C.lime}" stroke-width=".5" opacity=".35"/>
+<path d="${bones(-1)} ${bones(1)}" fill="none" stroke="${C.lime}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="${claw(-1)} ${claw(1)}" fill="#f6ffc2"/></g>` : '';
   const legs = i === 3 || i === 9 ? `<path d="M-2,${-r} L-6,${-r - 5} L-3,${-r - 6} M-2,${r} L-6,${r + 5} L-3,${r + 6}" fill="none" stroke="${BLACK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : '';
   const ridge = i >= 2 && i < N - 1 ? `<path d="M-${num(r * 0.7)},${num(-r + 0.6)} L${num(r * 0.1)},${num(-r - (i % 2 ? 3.5 : 6))} L${num(r * 0.6)},${num(-r + 0.6)} Z" fill="${C.lime}"/>` : '';
   const tail = i === N - 1 ? `<path d="M0,0 L-10,-6 L-16,0 L-10,6 Z" fill="${C.lime}"/><path d="M-2,0 L-10,-3.5 L-13,0 L-10,3.5 Z" fill="${BLACK}"/>` : '';
   const plate = `<path d="M${num(r * 1.15)},0 C${num(r * 0.6)},${num(-r)} ${num(-r * 0.8)},${num(-r)} ${num(-r * 1.25)},0 C${num(-r * 0.8)},${num(r)} ${num(r * 0.6)},${num(r)} ${num(r * 1.15)},0 Z" fill="${i % 2 ? BLACK : SCALE}"/>`;
   const belly = `<path d="M${num(-r * 0.6)},${num(r * 0.55)} L${num(r * 0.5)},${num(r * 0.55)}" stroke="${C.lime}" stroke-width="${r > 5 ? 1.2 : 0.8}" stroke-linecap="round" opacity=".75"/>`;
-  return `<g>${motion}${wing}${legs}${tail}${plate}${ridge}${belly}</g>`;
+  return `<g>${motion}${legs}${tail}${plate}${ridge}${belly}${wing}</g>`;
 };
-const dragon = Array.from({ length: N }, (_, k) => seg(N - 1 - k)).join('\n');
+// wing segment drawn last so the wings sit over the body
+const order = Array.from({ length: N }, (_, k) => N - 1 - k).filter((i) => i !== 4 && i !== 0);
+const dragon = [...order, 4, 0].map(seg).join('\n');
 const dragonVis = kf('opacity', [[0, 0], [0.6, 0], [1.0, 1], [HIDE0, 1], [HIDE0 + 0.6, 0], [D, 0]]);
 
-// ---------- fire (lime flame cone) ----------
-const mx = hx + 30, my = hy + 4; // mouth, in grid coords
-const REACH = mx + 30;            // past the left edge of the grid
-const FIRE_LEN = 3.3;             // seconds of breathing
+// ---------- fire breath ----------
+const mx = hx - 26 * HS, my = hy + 5 * HS; // mouth, in grid coords (head ends facing left, flipped upright)
+const REACH = mx + 30;               // past the left edge of the grid
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const travel = (a, life, reach, ey) => {
+  const midX = mx - reach * 0.45, midY = my + ey * 0.45 + (rnd() * 2 - 1) * 8;
+  const kt = [0, a / D, (a + life * 0.45) / D, (a + life) / D, 1].map((x) => x.toFixed(5)).join(';');
+  const pos = `${num(mx)} ${num(my)};${num(mx)} ${num(my)};${num(midX)} ${num(midY)};${num(mx - reach)} ${num(my + ey)};${num(mx - reach)} ${num(my + ey)}`;
+  return `<animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" values="${pos}" keyTimes="${kt}"/>`;
+};
 const flame = (i, n, life, rMax, cols, spread) => {
-  const a = FIRE0 + 0.05 + (i / n) * (FIRE_LEN - life), b = a + life;
+  const a = FIRE0 + 0.03 + (i / n) * (FIRE_LEN - life), b = a + life;
   const reach = REACH * (0.75 + rnd() * 0.3);
   const ey = (rnd() * 2 - 1) * spread;
-  const midX = mx - reach * 0.45, midY = my + ey * 0.5 + (rnd() * 2 - 1) * 6;
-  const kt = [0, a / D, (a + life * 0.45) / D, b / D, 1].map((x) => x.toFixed(5)).join(';');
-  const pos = `${num(mx)} ${num(my)};${num(mx)} ${num(my)};${num(midX)} ${num(midY)};${num(mx - reach)} ${num(my + ey)};${num(mx - reach)} ${num(my + ey)}`;
   const r0 = 2 + rnd() * 2, r1 = rMax * (0.6 + rnd() * 0.5);
-  return `<circle r="${num(r0)}" fill="${cols[0]}" opacity="0">
-<animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" values="${pos}" keyTimes="${kt}"/>
+  return `<circle r="${num(r0)}" fill="${cols[0]}" opacity="0">${travel(a, life, reach, ey)}
 ${kf('r', [[0, r0], [a, r0], [b, r1], [D, r1]])}
 ${kf('fill', [[0, cols[0]], [a, cols[0]], [a + life * 0.3, cols[1]], [a + life * 0.7, cols[2]], [D, cols[2]]])}
 ${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.06, 1], [a + life * 0.6, 0.85], [b, 0], [D, 0]])}</circle>`;
 };
-// outer, darker tongues first, then bright core on top
-const outer = Array.from({ length: 80 }, (_, i) => flame(i, 80, 1.0, 30, ['#e6fb6a', '#b4d625', '#7f9e16'], 52)).join('\n');
-const mid = Array.from({ length: 80 }, (_, i) => flame(i, 80, 0.85, 20, ['#eaff7a', C.lime, '#6f8a12'], 34)).join('\n');
-const core = Array.from({ length: 60 }, (_, i) => flame(i, 60, 0.6, 11, ['#ffffff', '#f6ffc2', C.lime], 14)).join('\n');
-const sparks = Array.from({ length: 30 }, (_, i) => {
-  const a = FIRE0 + 0.2 + (i / 30) * (FIRE_LEN - 0.4), b = a + 0.9 + rnd() * 0.5;
-  const x1 = mx - 120 - rnd() * (REACH - 120), y1 = my + (rnd() * 2 - 1) * 70 - 10;
-  return `<rect width="2.5" height="2.5" fill="${i % 3 ? C.lime : '#f6ffc2'}" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" calcMode="spline" values="${num(mx)} ${num(my)};${num(mx)} ${num(my)};${num(x1)} ${num(y1)};${num(x1)} ${num(y1)}" keyTimes="0;${(a / D).toFixed(5)};${(b / D).toFixed(5)};1" keySplines="0 0 1 1;.2 .6 .3 1;0 0 1 1"/>${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.08, 1], [b, 0], [D, 0]])}</rect>`;
+// flame tongues: teardrops whose tails trail back toward the mouth
+const TONGUE = 'M-8,0 C-8,-6 -1,-7.5 4,-4 C8,-2 13,-1 22,0 C13,1 8,2 4,4 C-1,7.5 -8,6 -8,0 Z';
+const tongue = (i, n, life, cols, spread) => {
+  const a = FIRE0 + 0.05 + (i / n) * (FIRE_LEN - life), b = a + life;
+  const reach = REACH * (0.7 + rnd() * 0.35);
+  const ey = (rnd() * 2 - 1) * spread;
+  const s1 = 1.2 + rnd() * 1.3, tilt = num((ey / reach) * -57 + (rnd() * 2 - 1) * 8);
+  return `<g opacity="0">${travel(a, life, reach, ey)}${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.05, 1], [a + life * 0.5, 0.9], [b, 0], [D, 0]])}
+<g transform="rotate(${tilt})"><g><animateTransform attributeName="transform" type="scale" dur="${D}s" repeatCount="indefinite" values="0.3 0.3;0.3 0.3;${num(s1 * 1.3)} ${num(s1 * 0.8)};${num(s1)} ${num(s1 * 1.2)};${num(s1)} ${num(s1 * 1.2)}" keyTimes="0;${(a / D).toFixed(5)};${((a + life * 0.5) / D).toFixed(5)};${(b / D).toFixed(5)};1"/>
+<path d="${TONGUE}" fill="${cols[0]}">${kf('fill', [[0, cols[0]], [a, cols[0]], [a + life * 0.35, cols[1]], [a + life * 0.8, cols[2]], [D, cols[2]]])}</path>
+<path d="${TONGUE}" transform="scale(.5)" fill="#f6ffc2" opacity=".85"/></g></g></g>`;
+};
+const outer = Array.from({ length: 60 }, (_, i) => flame(i, 60, 1.0, 32, ['#e6fb6a', '#b4d625', '#7f9e16'], 56)).join('\n');
+const tongues = Array.from({ length: 56 }, (_, i) => tongue(i, 56, 0.9, ['#f6ffc2', C.lime, '#8fb81d'], 40)).join('\n');
+const core = Array.from({ length: 50 }, (_, i) => flame(i, 50, 0.55, 11, ['#ffffff', '#f6ffc2', C.lime], 12)).join('\n');
+// a white-hot beam that punches out first, then flickers
+const beam = `<g transform="translate(${num(mx)} ${num(my)})"><g>
+<animateTransform attributeName="transform" type="scale" dur="${D}s" repeatCount="indefinite" values="0 0.2;0 0.2;1 1.3;1 .8;1 1.15;1 .9;1 1.1;0.6 0.2;0 0.1;0 0.1" keyTimes="${[0, FIRE0, FIRE0 + 0.25, FIRE0 + 0.8, FIRE0 + 1.4, FIRE0 + 2.0, FIRE0 + 2.7, FIRE0 + FIRE_LEN, FIRE0 + FIRE_LEN + 0.3, D].map((t) => (t / D).toFixed(5)).join(';')}"/>
+<path d="M4,-3 C-180,-9 -480,-24 -${num(REACH)},-32 L-${num(REACH)},32 C-480,24 -180,9 4,3 Z" fill="url(#beamG)"/>
+<path d="M4,-1.2 C-160,-3 -420,-8 -${num(REACH * 0.8)},-10 L-${num(REACH * 0.8)},10 C-420,8 -160,3 4,1.2 Z" fill="url(#beamCore)"/></g></g>`;
+// charge-up: motes get sucked into the mouth while an orb swells
+const inhale = Array.from({ length: 14 }, (_, i) => {
+  const ang = (i / 14) * Math.PI * 2, dist = 34 + rnd() * 26;
+  const a = CHARGE0 + rnd() * 0.25, b = FIRE0 - 0.08;
+  const sx = mx + Math.cos(ang) * dist, sy = my + Math.sin(ang) * dist;
+  return `<circle r="1.8" fill="${i % 2 ? C.lime : '#f6ffc2'}" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" calcMode="spline" values="${num(sx)} ${num(sy)};${num(sx)} ${num(sy)};${num(mx)} ${num(my)};${num(mx)} ${num(my)}" keyTimes="0;${(a / D).toFixed(5)};${(b / D).toFixed(5)};1" keySplines="0 0 1 1;.6 0 .9 .6;0 0 1 1"/>${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.1, 1], [b, 1], [b + 0.01, 0], [D, 0]])}</circle>`;
 }).join('\n');
-const glowFire = `<ellipse cx="${num(mx / 2)}" cy="${num(my)}" rx="${num(mx / 2 + 40)}" ry="70" fill="url(#fireGlow)" opacity="0">${kf('opacity', [[0, 0], [FIRE0, 0], [FIRE0 + 0.4, 1], [FIRE0 + FIRE_LEN - 0.4, 0.8], [FIRE0 + FIRE_LEN + 0.5, 0], [D, 0]])}</ellipse>`;
-const puffs = `${outer}\n${mid}\n${core}`;
+const orb = `<circle cx="${num(mx)}" cy="${num(my)}" r="0" fill="url(#orbG)">${kf('r', [[0, 0], [CHARGE0, 0], [FIRE0 - 0.05, 16], [FIRE0 + 0.15, 26], [FIRE0 + FIRE_LEN, 20], [FIRE0 + FIRE_LEN + 0.4, 0], [D, 0]])}</circle>`;
+const rings = [0, 0.18, 0.36].map((dl, k) => `<circle cx="${num(mx)}" cy="${num(my)}" r="4" fill="none" stroke="${k ? C.lime : '#f6ffc2'}" stroke-width="${3 - k}" opacity="0">${kf('r', [[0, 4], [FIRE0 + dl, 4], [FIRE0 + dl + 0.6, 70 + k * 30], [D, 70 + k * 30]])}${kf('opacity', [[0, 0], [FIRE0 + dl - 0.001, 0], [FIRE0 + dl, 0.9], [FIRE0 + dl + 0.6, 0], [D, 0]])}</circle>`).join('\n');
+const sparks = Array.from({ length: 40 }, (_, i) => {
+  const a = FIRE0 + 0.1 + (i / 40) * (FIRE_LEN - 0.3), b = a + 0.8 + rnd() * 0.6;
+  const x1 = mx - 80 - rnd() * (REACH - 80), y1 = my + (rnd() * 2 - 1) * 80 - 12;
+  const sz = num(1.5 + rnd() * 2);
+  return `<rect width="${sz}" height="${sz}" fill="${i % 3 ? C.lime : '#f6ffc2'}" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" calcMode="spline" values="${num(mx)} ${num(my)};${num(mx)} ${num(my)};${num(x1)} ${num(y1)};${num(x1)} ${num(y1)}" keyTimes="0;${(a / D).toFixed(5)};${(b / D).toFixed(5)};1" keySplines="0 0 1 1;.2 .6 .3 1;0 0 1 1"/>${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.08, 1], [b, 0], [D, 0]])}</rect>`;
+}).join('\n');
+// embers float up off the scorched grid after the flame passes
+const embers = Array.from({ length: 36 }, (_, i) => {
+  const x0 = rnd() * (W * p), y0 = rnd() * 7 * p;
+  const a = FIRE0 + 0.3 + ((mx - x0) / (mx + 30)) * 0.8 + rnd() * 1.2, b = a + 1.4 + rnd() * 1.2;
+  const dx = (rnd() * 2 - 1) * 14, rise = 40 + rnd() * 60;
+  return `<circle r="${num(0.8 + rnd() * 1.2)}" fill="${i % 4 ? C.lime : '#f6ffc2'}" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" values="${num(x0)} ${num(y0)};${num(x0)} ${num(y0)};${num(x0 + dx)} ${num(y0 - rise * 0.5)};${num(x0 - dx * 0.5)} ${num(y0 - rise)};${num(x0 - dx * 0.5)} ${num(y0 - rise)}" keyTimes="0;${(a / D).toFixed(5)};${(((a + b) / 2) / D).toFixed(5)};${(b / D).toFixed(5)};1"/>${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.15, 0.95], [b, 0], [D, 0]])}</circle>`;
+}).join('\n');
+// smoke curling up behind the flames
+const smoke = Array.from({ length: 22 }, (_, i) => {
+  const x0 = mx - 60 - rnd() * (REACH - 60), y0 = my + (rnd() * 2 - 1) * 30;
+  const a = FIRE0 + 0.5 + (i / 22) * FIRE_LEN, b = a + 2.2;
+  return `<circle cx="${num(x0)}" cy="${num(y0)}" r="6" fill="#2b2f1e" opacity="0"><animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" values="0 0;0 0;${num((rnd() * 2 - 1) * 12)} -60;${num((rnd() * 2 - 1) * 12)} -60" keyTimes="0;${(a / D).toFixed(5)};${(b / D).toFixed(5)};1"/>${kf('r', [[0, 6], [a, 6], [b, 22], [D, 22]])}${kf('opacity', [[0, 0], [a - 0.001, 0], [a + 0.4, 0.55], [b, 0], [D, 0]])}</circle>`;
+}).join('\n');
+const glowFire = `<ellipse cx="${num(mx / 2)}" cy="${num(my)}" rx="${num(mx / 2 + 60)}" ry="90" fill="url(#fireGlow)" opacity="0">${kf('opacity', [[0, 0], [FIRE0, 0], [FIRE0 + 0.2, 1], [FIRE0 + FIRE_LEN - 0.4, 0.85], [FIRE0 + FIRE_LEN + 0.6, 0], [D, 0]])}</ellipse>`;
+const puffs = `${outer}\n${tongues}\n${core}`;
+// camera shake while the breath is at full blast
+const shakeT = [0, FIRE0 - 0.01];
+const shakeV = ['0 0', '0 0'];
+for (let t = FIRE0, k = 0; t < FIRE0 + 1.2; t += 0.06, k++) {
+  const amp = 3.2 * (1 - (t - FIRE0) / 1.2);
+  shakeT.push(t); shakeV.push(`${num(Math.sin(k * 2.3) * amp)} ${num(Math.cos(k * 3.1) * amp)}`);
+}
+shakeT.push(FIRE0 + 1.25, D); shakeV.push('0 0', '0 0');
+const shake = `<animateTransform attributeName="transform" type="translate" dur="${D}s" repeatCount="indefinite" values="${shakeV.join(';')}" keyTimes="${shakeT.map((t) => (t / D).toFixed(5)).join(';')}"/>`;
 
 // ---------- live counter (counts up as the dragon eats) ----------
 const events = [];
@@ -181,7 +255,7 @@ const counter = steps.map((s) => `<text x="876" y="84" text-anchor="end" class="
 // ---------- stats + bars ----------
 const gridH = 7 * p;
 const top = gy + gridH + 70;
-const tiles = [['TOTAL', total, C.lime], ['ACTIVE DAYS', active, C.cyan], ['LONGEST STREAK', longest, C.hot]];
+const tiles = [['TOTAL', total, C.lime]];
 const tw = 210, tg = 16;
 const tileSvg = tiles.map(([label, val, col], i) => {
   const x = 24 + i * (tw + tg), dl = 0.3 + i * 0.2;
@@ -191,14 +265,14 @@ const tileSvg = tiles.map(([label, val, col], i) => {
 <text x="${x + 16}" y="${top + 74}" class="d" font-size="52" fill="${col}">${val}</text>
 <circle cx="${x + tw - 18}" cy="${top + 26}" r="4" fill="${col}"><animate attributeName="opacity" values="1;.2;1" dur="2s" begin="${i * 0.5}s" repeatCount="indefinite"/></circle></g>`;
 }).join('\n');
-const bx0 = 24 + 3 * (tw + tg) + 6, bw = 900 - 24 - bx0, bh = 92, step = bw / weekly.length;
+const bx0 = 24 + tiles.length * (tw + tg) + 6, bw = 900 - 24 - bx0, bh = 92, step = bw / weekly.length;
 const bars = weekly.map((v, i) => {
   const h = Math.max(3, Math.round((v / maxW) * (bh - 26))), x = bx0 + i * step + 1;
-  return `<rect x="${x.toFixed(1)}" y="${top + bh - h}" width="${(step - 3).toFixed(1)}" height="${h}" fill="${C.lime}" opacity=".85"><animate attributeName="height" from="0" to="${h}" dur=".6s" begin="${(0.6 + i * 0.04).toFixed(2)}s" fill="freeze"/><animate attributeName="y" from="${top + bh}" to="${top + bh - h}" dur=".6s" begin="${(0.6 + i * 0.04).toFixed(2)}s" fill="freeze"/><animate attributeName="fill" values="${C.lime};${C.paper};${C.lime};${C.lime}" keyTimes="0;.06;.12;1" dur="5s" begin="${(2.4 + i * 0.09).toFixed(2)}s" repeatCount="indefinite"/></rect>`;
+  return `<rect x="${x.toFixed(1)}" y="${top + bh - h}" width="${(step - 3).toFixed(1)}" height="${h}" fill="${C.lime}" opacity=".85"><animate attributeName="height" from="0" to="${h}" dur=".6s" begin="${(0.6 + i * 0.04).toFixed(2)}s" fill="freeze"/><animate attributeName="y" from="${top + bh}" to="${top + bh - h}" dur=".6s" begin="${(0.6 + i * 0.04).toFixed(2)}s" fill="freeze"/><animate attributeName="fill" values="${C.lime};${C.paper};${C.lime};${C.lime}" keyTimes="0;.06;.12;1" dur="5s" begin="${(2.4 + i * 0.05).toFixed(2)}s" repeatCount="indefinite"/></rect>`;
 }).join('\n');
 const H = top + bh + 24;
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${H}" viewBox="0 0 900 ${H}" role="img" aria-label="Contributions: ${total} in the last year, ${active} active days, longest streak ${longest} days. An animated dragon eats the contribution graph and then breathes fire over it.">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${H}" viewBox="0 0 900 ${H}" role="img" aria-label="Contributions: ${total} in the last year. An animated dragon eats the contribution graph and then breathes fire over it.">
 <style>${fonts}
 .d{font-family:'BSD','Big Shoulders Display',Impact,sans-serif;font-weight:700;text-transform:uppercase}
 .m{font-family:'JBM','JetBrains Mono',Consolas,monospace;font-weight:500}
@@ -208,6 +282,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${H}" v
 <defs><radialGradient id="gl"><stop offset="0" stop-color="${C.lime}" stop-opacity=".28"/><stop offset="1" stop-color="${C.lime}" stop-opacity="0"/></radialGradient>
 <radialGradient id="fireGlow"><stop offset="0" stop-color="${C.lime}" stop-opacity=".32"/><stop offset=".6" stop-color="${C.lime}" stop-opacity=".1"/><stop offset="1" stop-color="${C.lime}" stop-opacity="0"/></radialGradient>
 <filter id="fb" filterUnits="userSpaceOnUse" x="-80" y="-120" width="1000" height="340"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="bl"/><feColorMatrix in="bl" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 10 -3" result="goo"/><feTurbulence type="fractalNoise" baseFrequency=".05 .14" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="goo" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="w"/><feGaussianBlur in="w" stdDeviation="8" result="halo"/><feMerge><feMergeNode in="halo"/><feMergeNode in="w"/></feMerge></filter>
+<linearGradient id="beamG" x1="1" x2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".25" stop-color="#f6ffc2" stop-opacity=".8"/><stop offset=".6" stop-color="${C.lime}" stop-opacity=".45"/><stop offset="1" stop-color="${C.lime}" stop-opacity="0"/></linearGradient>
+<linearGradient id="beamCore" x1="1" x2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f6ffc2" stop-opacity=".7"/><stop offset="1" stop-color="#f6ffc2" stop-opacity="0"/></linearGradient>
+<radialGradient id="orbG"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#f6ffc2"/><stop offset=".6" stop-color="${C.lime}" stop-opacity=".6"/><stop offset="1" stop-color="${C.lime}" stop-opacity="0"/></radialGradient>
+<filter id="smk" filterUnits="userSpaceOnUse" x="-80" y="-160" width="1000" height="380"><feGaussianBlur stdDeviation="5"/></filter>
 <filter id="rim" filterUnits="userSpaceOnUse" x="-80" y="-120" width="1000" height="340"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="d"/><feFlood flood-color="${C.lime}"/><feComposite in2="d" operator="in" result="o"/><feGaussianBlur in="o" stdDeviation="3" result="g"/><feComponentTransfer in="g" result="g2"><feFuncA type="linear" slope=".7"/></feComponentTransfer><feMerge><feMergeNode in="g2"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <clipPath id="card"><rect width="900" height="${H}" rx="14"/></clipPath></defs>
 <g clip-path="url(#card)">
@@ -219,22 +297,28 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${H}" v
 <text x="24" y="68" class="d" font-size="40" fill="${C.paper}">Contributions</text>
 <text x="876" y="36" text-anchor="end" class="m" font-size="12" fill="${C.muted}">CONTRIBUTIONS · LAST 12 MONTHS</text>
 ${counter}
-<g transform="translate(${gx} ${gy})">
+<g>${shake}<g transform="translate(${gx} ${gy})">
 ${cells.join('\n')}
 ${eatFlash.join('\n')}
 ${glowFire}
-<g filter="url(#fb)">${puffs}</g>
+<g filter="url(#smk)">${smoke}</g>
+${inhale}
+<g filter="url(#fb)">${beam}
+${puffs}</g>
+${orb}
+${rings}
 ${sparks}
+${embers}
 <g opacity="0">${dragonVis}
 <g filter="url(#rim)">${dragon}</g>
 </g>
-</g>
+</g></g>
 ${tileSvg}
-<text x="${bx0}" y="${top - 8}" class="m" font-size="11" fill="${C.muted}">WEEKLY ACTIVITY · 26 WEEKS</text>
+<text x="${bx0}" y="${top - 8}" class="m" font-size="11" fill="${C.muted}">WEEKLY ACTIVITY · 52 WEEKS</text>
 ${bars}
 </g>
 <rect x=".5" y=".5" width="899" height="${H - 1}" rx="14" fill="none" stroke="${C.line}"/>
 </svg>`;
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/contributions.svg', svg);
-console.log({ total, active, longest, weeks: W, L: Math.round(L), bytes: svg.length, lastDown });
+console.log({ total, weeks: W, L: Math.round(L), bytes: svg.length, lastDown });
